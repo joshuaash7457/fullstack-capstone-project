@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: giftlink-mongo }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: giftlink-mongo } }
+  template:
+    metadata: { labels: { app: giftlink-mongo } }
+    spec:
+      containers:
+        - name: mongo
+          image: mongo:7
+          ports: [{ containerPort: 27017 }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: giftlink-mongo }
+spec:
+  selector: { app: giftlink-mongo }
+  ports: [{ port: 27017 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: giftlink-sentiment }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: giftlink-sentiment } }
+  template:
+    metadata: { labels: { app: giftlink-sentiment } }
+    spec:
+      imagePullSecrets: [{ name: icr }]
+      containers:
+        - name: sentiment
+          image: IMAGE_PREFIX/giftlink-sentiment:IMAGE_TAG
+          ports: [{ containerPort: 3000 }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: giftlink-sentiment }
+spec:
+  selector: { app: giftlink-sentiment }
+  ports: [{ port: 3000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: giftlink-backend }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: giftlink-backend } }
+  template:
+    metadata: { labels: { app: giftlink-backend } }
+    spec:
+      imagePullSecrets: [{ name: icr }]
+      containers:
+        - name: backend
+          image: IMAGE_PREFIX/giftlink-backend:IMAGE_TAG
+          ports: [{ containerPort: 3060 }]
+          env:
+            - { name: MONGO_URL, value: "mongodb://giftlink-mongo:27017" }
+            - { name: SENTIMENT_URL, value: "http://giftlink-sentiment:3000" }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: giftlink-secrets, key: JWT_SECRET } }
+          readinessProbe: { httpGet: { path: /, port: 3060 } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: giftlink-backend }
+spec:
+  selector: { app: giftlink-backend }
+  ports: [{ port: 3060 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: giftlink-frontend }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: giftlink-frontend } }
+  template:
+    metadata: { labels: { app: giftlink-frontend } }
+    spec:
+      imagePullSecrets: [{ name: icr }]
+      containers:
+        - name: frontend
+          image: IMAGE_PREFIX/giftlink-frontend:IMAGE_TAG
+          ports: [{ containerPort: 8080 }]
+          env: [{ name: BACKEND_URL, value: "http://giftlink-backend:3060" }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: giftlink-frontend }
+spec:
+  selector: { app: giftlink-frontend }
+  ports: [{ port: 8080 }]

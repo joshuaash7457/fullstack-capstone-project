@@ -1,0 +1,13 @@
+name: Create user stories
+on: workflow_dispatch
+permissions:
+  contents: read
+  issues: write
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/create-user-stories.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
