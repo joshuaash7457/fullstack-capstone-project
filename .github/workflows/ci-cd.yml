@@ -80,4 +80,11 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker compose push backend frontend sentiment
+          # One at a time, with retries: the registry can refuse the first push of a new package.
+          for app in backend frontend sentiment; do
+            for attempt in 1 2 3; do
+              docker compose push --quiet "$app" && break
+              [ "$attempt" = 3 ] && exit 1
+              sleep 10
+            done
+          done
