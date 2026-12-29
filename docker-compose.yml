@@ -8,11 +8,17 @@ services:
       retries: 20
 
   sentiment:
-    build: ./sentiment
+    build:
+      context: ./sentiment
+      labels:
+        org.opencontainers.image.source: ${SOURCE_URL:-local}
     image: ${IMAGE_PREFIX:-giftlink}/giftlink-sentiment:${IMAGE_TAG:-latest}
 
   backend:
-    build: ./giftlink-backend
+    build:
+      context: ./giftlink-backend
+      labels:
+        org.opencontainers.image.source: ${SOURCE_URL:-local}
     image: ${IMAGE_PREFIX:-giftlink}/giftlink-backend:${IMAGE_TAG:-latest}
     environment:
       MONGO_URL: mongodb://mongo:27017
@@ -22,7 +28,10 @@ services:
       mongo: { condition: service_healthy }
 
   frontend:
-    build: ./giftlink-frontend
+    build:
+      context: ./giftlink-frontend
+      labels:
+        org.opencontainers.image.source: ${SOURCE_URL:-local}
     image: ${IMAGE_PREFIX:-giftlink}/giftlink-frontend:${IMAGE_TAG:-latest}
     ports: ["8080:8080"]
     depends_on: [backend]
